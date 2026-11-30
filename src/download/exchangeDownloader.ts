@@ -30,6 +30,9 @@ const ANYPOINT_API_URI_V2 = `${ANYPOINT_BASE_URI}/api/v2`;
 const DEPLOYMENT_DEPRECATION_WARNING =
   "The 'deployment' argument is deprecated. The latest RAML specification that is published to Anypoint Exchange will be downloaded always.";
 
+const EXCHANGE_DEPRECATION_WARNING =
+  "Downloading from Anypoint Exchange is deprecated. Exchange stops receiving new API versions with release 27.1; API specifications now come from ECOM.";
+
 // Only allows MAJOR.MINOR.PATCH (no suffixes). see https://semver.org/
 const releaseSemverRegex = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 /**
@@ -115,6 +118,7 @@ export async function downloadRestApi(
  * @param restApi - Metadata of the API
  * @param destinationFolder - Destination directory for the download
  * @param isOas - True for Open Api Specification
+ * @deprecated Anypoint Exchange stops receiving new API versions with release 27.1; API specifications now come from ECOM.
  */
 export async function downloadRestApis(
   restApi: RestApi[],
@@ -313,12 +317,14 @@ export async function getSpecificApi(
  *
  * @param isOas - True to get Open API Specifications, false for RAML
  * @returns Information about the APIs found.
+ * @deprecated Anypoint Exchange stops receiving new API versions with release 27.1; API specifications now come from ECOM.
  */
 export async function search(
   query: string,
   deployment?: RegExp,
   isOas = false
 ): Promise<RestApi[]> {
+  ramlToolLogger.warn(EXCHANGE_DEPRECATION_WARNING);
   if (deployment) {
     ramlToolLogger.warn(DEPLOYMENT_DEPRECATION_WARNING);
   }

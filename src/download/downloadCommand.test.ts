@@ -9,7 +9,9 @@ import JSZip from "jszip";
 import tmp from "tmp";
 import chai from "chai";
 import chaiFs from "chai-fs";
+import sinon from "sinon";
 import { DownloadCommand } from "./downloadCommand";
+import { ramlToolLogger } from "../common/logger";
 import _ from "lodash";
 
 chai.use(chaiFs);
@@ -120,6 +122,21 @@ describe("Download Command", () => {
       expect("apis/shopper-customers/file.raml")
         .to.be.a.file()
         .with.content("zip content");
+    });
+
+  let warnSpy: sinon.SinonSpy;
+  setup()
+    .do(() => {
+      warnSpy = sinon.spy(ramlToolLogger, "warn");
+      return DownloadCommand.run([]);
+    })
+    .finally(() => warnSpy.restore())
+    .it("warns once that the Exchange download is deprecated", () => {
+      expect(
+        warnSpy.calledOnceWith(
+          sinon.match(/Anypoint Exchange.*deprecated.*ECOM/)
+        )
+      ).to.be.true;
     });
 
   setup({ search: "test" })

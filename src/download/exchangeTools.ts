@@ -14,6 +14,7 @@ import _ from "lodash";
  * @param {string} groupBy Name of the category we want to group APIs by
  * @param {boolean} [allowUnclassified=true] If we want to file on grouping if an item is missing the groupBy category
  * @returns {{ [key: string]: RestApi[] }} List of Apis grouped by category
+ * @deprecated Anypoint Exchange stops receiving new API versions with release 27.1; API specifications now come from ECOM.
  */
 export function groupByCategory(
   apis: RestApi[],
@@ -39,6 +40,7 @@ export function groupByCategory(
  * @export
  * @param {RestApi[]} apis List of apis to scrub
  * @returns {RestApi[]} Same list of APIs but without their external links
+ * @deprecated Anypoint Exchange stops receiving new API versions with release 27.1; API specifications now come from ECOM.
  */
 export function removeRamlLinks(apis: RestApi[]): RestApi[] {
   const apiCopy = _.cloneDeep(apis);

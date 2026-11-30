@@ -139,7 +139,7 @@ DESCRIPTION
 
 #### `raml-toolkit download`
 
-Download API specification files from Anypoint Exchange
+(deprecated) Download API specification files from Anypoint Exchange
 
 ```txt
 USAGE
@@ -246,6 +246,8 @@ When there are no more violations, the output will say it conforms, but also pro
 ### Exchange Connector
 
 This package also contains the code formerly published under `@commerce-apps/exchange-connector`. There are no breaking changes between the last version of `@commerce-apps/exchange-connector` and v0.3.0 of this package. For changes since then, see the [changelog](CHANGELOG.md).
+
+> **Deprecated:** Anypoint Exchange stops receiving new API versions with release 27.1, and API specifications now come from ECOM. The `download` command and the exported `download` module are deprecated. Running the command, or calling `download.search`, logs a deprecation warning. The `RestApi` and `ExchangeConfig` types are not deprecated because `generate` uses them. `diff` and `generate` are not affected.
 
 ## SDK Ready for Mercury
 

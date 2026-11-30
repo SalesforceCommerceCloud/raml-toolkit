@@ -8,9 +8,13 @@ import { Command, flags } from "@oclif/command";
 import * as download from "./exchangeDownloader";
 import { allCommonFlags } from "../common/flags";
 
+/**
+ * @deprecated Anypoint Exchange stops receiving new API versions with release 27.1; API specifications now come from ECOM.
+ */
 export class DownloadCommand extends Command {
   static description =
-    "Download API specification files from Anypoint Exchange.\n\n" +
+    "(deprecated) Download API specification files from Anypoint Exchange.\n\n" +
+    "Exchange stops receiving new API versions with release 27.1; API specifications now come from ECOM.\n\n" +
     "Note: The options 'deployment' and 'deployment-regex-flags' are deprecated starting from version 0.5.12.";
 
   static flags = {

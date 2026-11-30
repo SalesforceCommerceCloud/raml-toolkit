@@ -8,6 +8,9 @@ import { default as fetch, Response } from "make-fetch-happen";
 
 const MULESOFT_LOGIN = "https://anypoint.mulesoft.com/accounts/login";
 
+/**
+ * @deprecated Anypoint Exchange stops receiving new API versions with release 27.1; API specifications now come from ECOM.
+ */
 export function getBearer(username: string, password: string): Promise<string> {
   return fetch(MULESOFT_LOGIN, {
     method: "post",
