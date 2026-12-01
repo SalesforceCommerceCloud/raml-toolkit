@@ -50,7 +50,7 @@ export function extractFile(file: string, removeFiles = true): Promise<string> {
  * @param {string} directory Directory we want to download to
  * @param {boolean} [removeFiles=true] Whether to remove the zip files after extraction
  * @returns {Promise<string[]>} A list of extracted file paths
- * @deprecated Anypoint Exchange stops receiving new API versions with release 27.1; API specifications now come from ECOM.
+ * @deprecated Anypoint Exchange stops receiving new API versions with release 27.1. May be removed in a future major version.
  */
 export function extractFiles(
   directory: string,

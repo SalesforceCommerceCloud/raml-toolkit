@@ -369,7 +369,7 @@ describe("exchangeDownloader", () => {
         await search("searchString");
         expect(
           warnSpy.calledOnceWith(
-            sinon.match(/Anypoint Exchange.*deprecated.*ECOM/)
+            sinon.match(/Anypoint Exchange is deprecated.*future major version/)
           )
         ).to.be.true;
       } finally {
