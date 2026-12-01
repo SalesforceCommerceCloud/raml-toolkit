@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.9.0
+
+* Deprecate the `download` command and the `download` module (Anypoint Exchange). Anypoint Exchange stops receiving new API versions with release 27.1, and this functionality may be removed in a future major version. Only the command and `search` log a deprecation warning at runtime; the other functions and `DownloadCommand` carry `@deprecated` JSDoc notes and do not warn. The `RestApi` and `ExchangeConfig` types are not deprecated because `generate` uses them. The `diff` and `generate` commands are unchanged. [#237](https://github.com/SalesforceCommerceCloud/raml-toolkit/pull/237)
+
 ## 0.8.0
 
 * Add `--disable-normalize-directory-names` flag to `diff` command. By default directory names will be normalized by major version, e.g: `shopper-stores-oas-1.0.16` --> `shopper-stores-oas-1` [#235](https://github.com/SalesforceCommerceCloud/raml-toolkit/pull/235/)

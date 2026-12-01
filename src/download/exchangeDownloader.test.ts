@@ -18,6 +18,7 @@ import {
 import { RestApi } from "./exchangeTypes";
 import { searchAssetApiResultObject } from "../../testResources/download/resources/restApiResponseObjects";
 import * as exchangeDirectoryParser from "../download/exchangeDirectoryParser";
+import { ramlToolLogger } from "../common/logger";
 
 import tmp from "tmp";
 
@@ -354,6 +355,26 @@ describe("exchangeDownloader", () => {
       return expect(search("searchString")).to.eventually.deep.equal([
         shopperCustomersAsset,
       ]);
+    });
+
+    it("warns that the Exchange download is deprecated", async () => {
+      scope
+        .get("/shop-products-categories-api-v1")
+        .reply(200, getAssetWithVersion)
+        .get("/shop-products-categories-api-v1/0.0.1")
+        .reply(200, getAssetWithVersion);
+      const warnSpy = sinon.spy(ramlToolLogger, "warn");
+
+      try {
+        await search("searchString");
+        expect(
+          warnSpy.calledOnceWith(
+            sinon.match(/Anypoint Exchange is deprecated.*future major version/)
+          )
+        ).to.be.true;
+      } finally {
+        warnSpy.restore();
+      }
     });
 
     it("works when an asset does not exist", () => {
