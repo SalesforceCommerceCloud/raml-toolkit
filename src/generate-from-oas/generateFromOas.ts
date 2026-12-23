@@ -6,7 +6,38 @@
  */
 
 import path from "path";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
+
+// Split the legacy flags string into arguments without evaluating shell syntax.
+function splitFlags(flags: string): string[] {
+  const args: string[] = [];
+  let current = "";
+  let quote = "";
+  let started = false;
+  for (let i = 0; i < flags.length; i++) {
+    const char = flags[i];
+    if (char === "\\" && quote !== "'") {
+      if (++i >= flags.length) throw new Error("Trailing escape in flags");
+      current += flags[i];
+      started = true;
+    } else if (quote && char === quote) {
+      quote = "";
+    } else if (!quote && (char === "'" || char === '"')) {
+      quote = char;
+      started = true;
+    } else if (!quote && /\s/.test(char)) {
+      if (started) args.push(current);
+      current = "";
+      started = false;
+    } else {
+      current += char;
+      started = true;
+    }
+  }
+  if (quote) throw new Error("Unterminated quote in flags");
+  if (started) args.push(current);
+  return args;
+}
 
 // Path relative to project root
 export const DEFAULT_CONFIG_BASE_PATH =
@@ -43,12 +74,23 @@ export const generateFromOas = (args: {
     skipValidateSpec,
     flags,
   } = args;
-  const skipValidateSpecFlag = skipValidateSpec ? "--skip-validate-spec" : "";
   const _configFile = configFile ? configFile : DEFAULT_CONFIG_PATH;
   const _generator = generator ? generator : "typescript-fetch";
-  const _flags = flags ? flags : "";
+  const generatorArgs = [
+    "generate",
+    "-i",
+    inputSpec,
+    "-o",
+    outputDir,
+    "-t",
+    templateDir,
+    "-g",
+    _generator,
+    "-c",
+    _configFile,
+  ];
+  if (skipValidateSpec) generatorArgs.push("--skip-validate-spec");
+  if (flags) generatorArgs.push(...splitFlags(flags));
 
-  execSync(
-    `openapi-generator-cli generate -i ${inputSpec} -o ${outputDir} -t ${templateDir} -g ${_generator} -c ${_configFile} ${skipValidateSpecFlag} ${_flags}`
-  );
+  execFileSync("openapi-generator-cli", generatorArgs);
 };
