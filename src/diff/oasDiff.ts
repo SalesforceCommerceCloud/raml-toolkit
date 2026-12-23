@@ -7,7 +7,7 @@
 /* eslint header/header: "off", max-lines:"off" */
 
 import fs from "fs-extra";
-import { exec } from "child_process";
+import { execFile } from "child_process";
 import path from "path";
 
 /**
@@ -227,11 +227,13 @@ async function executeOasDiff(
   return new Promise((resolve, reject) => {
     const flags = [jsonMode, directoryMode]
       .filter((flag) => flag.trim() !== "")
-      .join(" ");
-    const flagsString = flags ? ` ${flags}` : "";
-    // intentionally not leaving space for flagsString
-    exec(
-      `oasdiff changelog${flagsString} "${baseSpec}" "${newSpec}"`,
+      .reduce<string[]>(
+        (args, flag) => args.concat(flag.trim().split(/\s+/)),
+        []
+      );
+    execFile(
+      "oasdiff",
+      ["changelog", ...flags, baseSpec, newSpec],
       (error, stdout) => {
         if (error) {
           reject(error);
@@ -530,7 +532,7 @@ export async function oasDiffChangelog(
 export async function checkOasDiffIsInstalled() {
   try {
     await new Promise<void>((resolve, reject) => {
-      exec(`oasdiff --version`, (error) => {
+      execFile("oasdiff", ["--version"], (error) => {
         if (error) {
           reject(error);
         } else {

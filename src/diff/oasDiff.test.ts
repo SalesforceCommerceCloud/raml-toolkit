@@ -30,7 +30,7 @@ function createMockFs(): {
 
 function createMockExec(): sinon.SinonStub {
   const execStub = sinon.stub();
-  execStub.callsArgWith(1, null, "version 1.0.0", ""); // Default version check
+  execStub.callsArgWith(2, null, "version 1.0.0", ""); // Default version check
   return execStub;
 }
 
@@ -109,7 +109,7 @@ function createOasDiffProxy(
 ) {
   return pq("./oasDiff", {
     child_process: {
-      exec: execStub,
+      execFile: execStub,
     },
     "fs-extra": fsStub,
   });
@@ -202,11 +202,11 @@ describe("oasDiffChangelog", () => {
 
   it("should throw an error if oasdiff is not installed", async () => {
     const execStub = sinon.stub();
-    execStub.callsArgWith(1, new Error("oasdiff not installed"));
+    execStub.callsArgWith(2, new Error("oasdiff not installed"));
 
     const oasDiff = pq("./oasDiff", {
       child_process: {
-        exec: execStub,
+        execFile: execStub,
       },
     });
 
@@ -222,7 +222,7 @@ describe("oasDiffChangelog", () => {
 
   it("should return 2 when oasdiff throws an error", async () => {
     const execStub = createMockExec();
-    execStub.onSecondCall().callsArgWith(1, new Error("mock oasdiff error"));
+    execStub.onSecondCall().callsArgWith(2, new Error("mock oasdiff error"));
 
     const fsStub = createMockFs();
     const oasDiff = createOasDiffProxy(execStub, fsStub);
@@ -238,7 +238,7 @@ describe("oasDiffChangelog", () => {
 
   it("should execute oasdiff command with correct parameters for single file mode", async () => {
     const execStub = createMockExec();
-    execStub.onSecondCall().callsArgWith(1, null, "", ""); // diff result
+    execStub.onSecondCall().callsArgWith(2, null, "", ""); // diff result
 
     const fsStub = createMockFs();
     const oasDiff = createOasDiffProxy(execStub, fsStub);
@@ -249,15 +249,17 @@ describe("oasDiffChangelog", () => {
     const result = await oasDiff.oasDiffChangelog(baseApi, newApi, flags);
 
     expect(execStub.called).to.be.true;
-    expect(execStub.args[1][0]).to.equal(
-      'oasdiff changelog "base.yaml" "new.yaml"'
-    );
+    expect(execStub.args[1][1]).to.deep.equal([
+      "changelog",
+      "base.yaml",
+      "new.yaml",
+    ]);
     expect(result).to.equal(0);
   });
 
   it("should execute oasdiff command with correct parameters for directory mode", async () => {
     const execStub = createMockExec();
-    execStub.onSecondCall().callsArgWith(1, null, "", ""); // diff result
+    execStub.onSecondCall().callsArgWith(2, null, "", ""); // diff result
 
     const fsStub = createMockFs();
     setupDirectoryStructure(fsStub, [
@@ -275,15 +277,17 @@ describe("oasDiffChangelog", () => {
     const result = await oasDiff.oasDiffChangelog(baseApi, newApi, flags);
 
     expect(execStub.called).to.be.true;
-    expect(execStub.args[1][0]).to.equal(
-      'oasdiff changelog "base/api-v1/spec.yaml" "new/api-v1/spec.yaml"'
-    );
+    expect(execStub.args[1][1]).to.deep.equal([
+      "changelog",
+      "base/api-v1/spec.yaml",
+      "new/api-v1/spec.yaml",
+    ]);
     expect(result).to.equal(0);
   });
 
   it("should return 1 when oasdiff returns a non-empty string", async () => {
     const execStub = createMockExec();
-    execStub.onSecondCall().callsArgWith(1, null, "mock oasdiff change", "");
+    execStub.onSecondCall().callsArgWith(2, null, "mock oasdiff change", "");
 
     const fsStub = createMockFs();
     const oasDiff = createOasDiffProxy(execStub, fsStub);
@@ -299,7 +303,7 @@ describe("oasDiffChangelog", () => {
 
   it("should run oasdiff in directory mode when the --dir flag is provided", async () => {
     const execStub = createMockExec();
-    execStub.onSecondCall().callsArgWith(1, null, "a minor change", "");
+    execStub.onSecondCall().callsArgWith(2, null, "a minor change", "");
 
     const fsStub = createMockFs();
     setupDirectoryStructure(fsStub, [
@@ -319,15 +323,17 @@ describe("oasDiffChangelog", () => {
     await oasDiff.oasDiffChangelog(baseApi, newApi, flags);
 
     expect(execStub.called).to.be.true;
-    expect(execStub.args[1][0]).to.equal(
-      'oasdiff changelog "base/api-v1/spec.yaml" "new/api-v1/spec.yaml"'
-    );
+    expect(execStub.args[1][1]).to.deep.equal([
+      "changelog",
+      "base/api-v1/spec.yaml",
+      "new/api-v1/spec.yaml",
+    ]);
   });
 
   it("should concatenate results from multiple directories in text format", async () => {
     const execStub = createMockExec();
-    execStub.onSecondCall().callsArgWith(1, null, "changes in api-v1", "");
-    execStub.onThirdCall().callsArgWith(1, null, "changes in api-v2", "");
+    execStub.onSecondCall().callsArgWith(2, null, "changes in api-v1", "");
+    execStub.onThirdCall().callsArgWith(2, null, "changes in api-v2", "");
 
     const fsStub = createMockFs();
     setupDirectoryStructure(fsStub, [
@@ -362,10 +368,10 @@ describe("oasDiffChangelog", () => {
     const execStub = createMockExec();
     execStub
       .onSecondCall()
-      .callsArgWith(1, null, '[{"changes": "in api-v1"}]', "");
+      .callsArgWith(2, null, '[{"changes": "in api-v1"}]', "");
     execStub
       .onThirdCall()
-      .callsArgWith(1, null, '[{"changes": "in api-v2"}]', "");
+      .callsArgWith(2, null, '[{"changes": "in api-v2"}]', "");
 
     const fsStub = createMockFs();
     setupDirectoryStructure(fsStub, [
@@ -460,7 +466,7 @@ describe("oasDiffChangelog", () => {
 
   it("should report both added and deleted APIs in the same comparison", async () => {
     const execStub = createMockExec();
-    execStub.onSecondCall().callsArgWith(1, null, "changes in api-v2", "");
+    execStub.onSecondCall().callsArgWith(2, null, "changes in api-v2", "");
 
     const fsStub = createMockFs();
     setupDirectoryStructure(fsStub, [
@@ -492,8 +498,8 @@ describe("oasDiffChangelog", () => {
 
   it("should handle mixed scenarios with changes, additions, and deletions", async () => {
     const execStub = createMockExec();
-    execStub.onSecondCall().callsArgWith(1, null, "changes in common-api", "");
-    execStub.onThirdCall().callsArgWith(1, null, "", ""); // no changes in stable-api
+    execStub.onSecondCall().callsArgWith(2, null, "changes in common-api", "");
+    execStub.onThirdCall().callsArgWith(2, null, "", ""); // no changes in stable-api
 
     const fsStub = createMockFs();
     setupDirectoryStructure(fsStub, [
@@ -538,7 +544,7 @@ describe("oasDiffChangelog", () => {
   it("should report deleted APIs in JSON format", async () => {
     const execStub = createMockExec();
     // Empty JSON array (no changes in api-v2)
-    execStub.onSecondCall().callsArgWith(1, null, "[]", "");
+    execStub.onSecondCall().callsArgWith(2, null, "[]", "");
 
     const fsStub = createMockFs();
     setupDirectoryStructure(fsStub, [
@@ -574,7 +580,7 @@ describe("oasDiffChangelog", () => {
   it("should report added APIs in JSON format", async () => {
     const execStub = createMockExec();
     // Empty JSON array (no changes in api-v1)
-    execStub.onSecondCall().callsArgWith(1, null, "[]", "");
+    execStub.onSecondCall().callsArgWith(2, null, "[]", "");
 
     const fsStub = createMockFs();
     setupDirectoryStructure(fsStub, [
@@ -611,8 +617,8 @@ describe("oasDiffChangelog", () => {
     const execStub = createMockExec();
     execStub
       .onSecondCall()
-      .callsArgWith(1, null, '[{"changes": "in api-v1"}]', "");
-    execStub.onThirdCall().callsArgWith(1, null, "[]", "");
+      .callsArgWith(2, null, '[{"changes": "in api-v1"}]', "");
+    execStub.onThirdCall().callsArgWith(2, null, "[]", "");
 
     const fsStub = createMockFs();
     setupDirectoryStructure(fsStub, [
@@ -647,7 +653,7 @@ describe("oasDiffChangelog", () => {
 
   it("should not include empty results in single file JSON mode", async () => {
     const execStub = createMockExec();
-    execStub.onSecondCall().callsArgWith(1, null, "[]", "");
+    execStub.onSecondCall().callsArgWith(2, null, "[]", "");
 
     const fsStub = createMockFs();
     const oasDiff = createOasDiffProxy(execStub, fsStub);
@@ -665,7 +671,7 @@ describe("oasDiffChangelog", () => {
     const execStub = createMockExec();
     execStub
       .onSecondCall()
-      .callsArgWith(1, null, '[{"change": "something"}]', ""); // non-empty array result
+      .callsArgWith(2, null, '[{"change": "something"}]', ""); // non-empty array result
 
     const fsStub = createMockFs();
     const oasDiff = createOasDiffProxy(execStub, fsStub);
@@ -682,7 +688,7 @@ describe("oasDiffChangelog", () => {
 
   it("should normalize directory names when disable-normalize-directory-names flag is false", async () => {
     const execStub = createMockExec();
-    execStub.onSecondCall().callsArgWith(1, null, "changes in api-1", "");
+    execStub.onSecondCall().callsArgWith(2, null, "changes in api-1", "");
 
     const fsStub = createMockFs();
     // Setup directory structure with versioned directory names
@@ -726,7 +732,7 @@ describe("oasDiffChangelog", () => {
   it("should handle fs.readdir error in findYamlFiles function", async () => {
     const consoleWarnSpy = sinon.spy(console, "warn");
     const execStub = createMockExec();
-    execStub.onSecondCall().callsArgWith(1, null, "changes in api-v1", "");
+    execStub.onSecondCall().callsArgWith(2, null, "changes in api-v1", "");
 
     const fsStub = createMockFs();
     setupDirectoryStructure(fsStub, [

@@ -6,7 +6,8 @@
  */
 
 import path from "path";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
+import { splitFlags } from "./utils";
 
 // Path relative to project root
 export const DEFAULT_CONFIG_BASE_PATH =
@@ -43,12 +44,30 @@ export const generateFromOas = (args: {
     skipValidateSpec,
     flags,
   } = args;
-  const skipValidateSpecFlag = skipValidateSpec ? "--skip-validate-spec" : "";
   const _configFile = configFile ? configFile : DEFAULT_CONFIG_PATH;
   const _generator = generator ? generator : "typescript-fetch";
-  const _flags = flags ? flags : "";
+  const generatorArgs = [
+    "generate",
+    "-i",
+    inputSpec,
+    "-o",
+    outputDir,
+    "-t",
+    templateDir,
+    "-g",
+    _generator,
+    "-c",
+    _configFile,
+  ];
+  if (skipValidateSpec) generatorArgs.push("--skip-validate-spec");
+  if (flags) generatorArgs.push(...splitFlags(flags));
 
-  execSync(
-    `openapi-generator-cli generate -i ${inputSpec} -o ${outputDir} -t ${templateDir} -g ${_generator} -c ${_configFile} ${skipValidateSpecFlag} ${_flags}`
-  );
+  // NOTE: execFileSync runs the binary directly (no shell), which is what keeps
+  // spec paths and flag values from being interpreted as shell syntax. On POSIX
+  // (the only platform exercised by CI) `openapi-generator-cli` resolves to an
+  // executable on PATH. On Windows the installed `openapi-generator-cli` is a
+  // `.cmd` shim that cannot be launched without a shell; do NOT switch to
+  // `{ shell: true }` to support it, as that would reintroduce the command
+  // injection fixed here — resolve the shim's absolute path instead.
+  execFileSync("openapi-generator-cli", generatorArgs);
 };

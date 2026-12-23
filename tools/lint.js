@@ -1,10 +1,12 @@
 const path = require("path");
 const util = require('util');
-const exec = util.promisify(require('child_process').exec);
+// Use execFile with an argv array (no shell) so the config-derived ramlFile
+// name cannot be interpreted as shell syntax (CWE-78). See W-25442954.
+const execFile = util.promisify(require('child_process').execFile);
 
 async function lintAsync(cmdStr, ramlFile) {
     try{
-        const { stdout, stderr } = await exec(`npx ${cmdStr} ${ramlFile} -p mercury`);
+        const { stdout, stderr } = await execFile("npx", [cmdStr, ramlFile, "-p", "mercury"]);
         console.log(stderr, stdout);
     }catch(err) {
         console.log(err.message, err.stdout);
