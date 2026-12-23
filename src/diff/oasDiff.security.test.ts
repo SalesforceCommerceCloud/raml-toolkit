@@ -29,17 +29,47 @@ describe("oasdiff path handling", () => {
     process.env.PATH = originalPath;
     await fs.remove(root);
   });
-  it("passes a spec path literally without executing command substitution", async () => {
-    const marker = path.join(root, "marker");
-    const base = path.join(root, `spec$(touch ${marker}).yaml`);
-    const target = path.join(root, "new spec.yaml");
-    const result = await oasDiffChangelog(base, target, { format: "json" });
-    expect(result).to.equal(0);
-    expect(await fs.pathExists(marker)).to.equal(false);
-    const calls = (await fs.readFile(path.join(root, "args"), "utf8"))
-      .trim()
-      .split("\n")
-      .map((line) => JSON.parse(line));
-    expect(calls[1]).to.deep.equal(["changelog", "-f", "json", base, target]);
+  // Each payload embeds a different shell metacharacter that would run
+  // `touch <marker>` if the spec path were ever evaluated by a shell.
+  const payloads = [
+    {
+      name: "command substitution",
+      spec: (m: string) => `spec$(touch ${m}).yaml`,
+    },
+    { name: "backticks", spec: (m: string) => `spec\`touch ${m}\`.yaml` },
+    { name: "command separator", spec: (m: string) => `spec.yaml; touch ${m}` },
+    { name: "pipe", spec: (m: string) => `spec.yaml| touch ${m}` },
+    { name: "embedded quote", spec: (m: string) => `spec".yaml"; touch ${m}` },
+  ];
+
+  payloads.forEach(({ name, spec }) => {
+    it(`passes a spec path containing ${name} literally without executing it`, async () => {
+      const marker = path.join(root, "marker");
+      const base = path.join(root, spec(marker));
+      const target = path.join(root, "new spec.yaml");
+
+      const result = await oasDiffChangelog(base, target, { format: "json" });
+
+      expect(result).to.equal(0);
+      // The marker proves no shell ever interpreted the metacharacters.
+      expect(await fs.pathExists(marker)).to.equal(false);
+
+      const calls = (await fs.readFile(path.join(root, "args"), "utf8"))
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line));
+      // Find the changelog invocation by its first argument rather than by a
+      // positional index (call 0 is the `--version` install check).
+      const changelogCall = calls.find((args) => args[0] === "changelog");
+      expect(changelogCall, "oasdiff changelog was not invoked").to.not.be
+        .undefined;
+      expect(changelogCall).to.deep.equal([
+        "changelog",
+        "-f",
+        "json",
+        base,
+        target,
+      ]);
+    });
   });
 });

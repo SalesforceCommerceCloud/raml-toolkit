@@ -7,37 +7,7 @@
 
 import path from "path";
 import { execFileSync } from "child_process";
-
-// Split the legacy flags string into arguments without evaluating shell syntax.
-function splitFlags(flags: string): string[] {
-  const args: string[] = [];
-  let current = "";
-  let quote = "";
-  let started = false;
-  for (let i = 0; i < flags.length; i++) {
-    const char = flags[i];
-    if (char === "\\" && quote !== "'") {
-      if (++i >= flags.length) throw new Error("Trailing escape in flags");
-      current += flags[i];
-      started = true;
-    } else if (quote && char === quote) {
-      quote = "";
-    } else if (!quote && (char === "'" || char === '"')) {
-      quote = char;
-      started = true;
-    } else if (!quote && /\s/.test(char)) {
-      if (started) args.push(current);
-      current = "";
-      started = false;
-    } else {
-      current += char;
-      started = true;
-    }
-  }
-  if (quote) throw new Error("Unterminated quote in flags");
-  if (started) args.push(current);
-  return args;
-}
+import { splitFlags } from "./utils";
 
 // Path relative to project root
 export const DEFAULT_CONFIG_BASE_PATH =
@@ -92,5 +62,12 @@ export const generateFromOas = (args: {
   if (skipValidateSpec) generatorArgs.push("--skip-validate-spec");
   if (flags) generatorArgs.push(...splitFlags(flags));
 
+  // NOTE: execFileSync runs the binary directly (no shell), which is what keeps
+  // spec paths and flag values from being interpreted as shell syntax. On POSIX
+  // (the only platform exercised by CI) `openapi-generator-cli` resolves to an
+  // executable on PATH. On Windows the installed `openapi-generator-cli` is a
+  // `.cmd` shim that cannot be launched without a shell; do NOT switch to
+  // `{ shell: true }` to support it, as that would reintroduce the command
+  // injection fixed here — resolve the shim's absolute path instead.
   execFileSync("openapi-generator-cli", generatorArgs);
 };

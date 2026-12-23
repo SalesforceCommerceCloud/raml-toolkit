@@ -415,14 +415,15 @@ describe("raml-toolkit cli diff command", () => {
     .exit(2)
     .it("does not allow format to be specified for diff only");
 
-  // TODO: The stub does not apply. The actual oasDiffChangelog is called and it will throw
-  // an error because we are using test data and not actual oas files
   test
     .stderr({ print: true })
     .stdout({ print: true })
     .stub(oasDiff, "oasDiffChangelog", async () => 0)
-    .do(() => {
-      cmd.run([oasOld.name, oasAdded.name, "-s", "oas"]);
-    })
+    // Return (await) the run so the oasDiffChangelog stub is still installed
+    // when the command invokes it. Previously this was fire-and-forget, so the
+    // stub was restored before the async call ran and the real oasdiff binary
+    // was executed against invalid test specs (noisy CI error, wasted work).
+    .do(() => cmd.run([oasOld.name, oasAdded.name, "-s", "oas"]))
+    .exit(0)
     .it("invokes oasdiff when spec flag is set to oas");
 });
