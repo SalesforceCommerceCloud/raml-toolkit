@@ -66,9 +66,22 @@ describe("splitFlags", () => {
     ]);
   });
 
-  it("treats a backslash as an escape outside single quotes", () => {
+  it("treats a backslash as a general escape when unquoted", () => {
     expect(splitFlags("a\\ b")).to.deep.equal(["a b"]);
+  });
+
+  it("escapes shell-special characters with a backslash inside double quotes", () => {
     expect(splitFlags('"a\\"b"')).to.deep.equal(['a"b']);
+    expect(splitFlags('"a\\$b"')).to.deep.equal(["a$b"]);
+    expect(splitFlags('"a\\\\b"')).to.deep.equal(["a\\b"]);
+  });
+
+  it("keeps a backslash literal inside double quotes before a normal char (POSIX)", () => {
+    // Windows-style path in a quoted value must not lose its backslash.
+    expect(splitFlags('--additional-properties "path=C:\\foo"')).to.deep.equal([
+      "--additional-properties",
+      "path=C:\\foo",
+    ]);
   });
 
   it("does NOT treat a backslash as an escape inside single quotes", () => {

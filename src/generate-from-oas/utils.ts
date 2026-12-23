@@ -32,8 +32,24 @@ export function splitFlags(flags: string): string[] {
   for (let i = 0; i < flags.length; i++) {
     const char = flags[i];
     if (char === "\\" && quote !== "'") {
-      if (++i >= flags.length) throw new Error("Trailing escape in flags");
-      current += flags[i];
+      // POSIX rules: a backslash is a general escape when unquoted, but inside
+      // double quotes it only escapes $, `, ", \ and newline. For any other
+      // character inside double quotes the backslash is literal, so paths like
+      // "x=C:\foo" keep their backslash.
+      const next = flags[i + 1];
+      const escapesNext =
+        quote !== '"' ||
+        next === '"' ||
+        next === "\\" ||
+        next === "$" ||
+        next === "`" ||
+        next === "\n";
+      if (escapesNext) {
+        if (++i >= flags.length) throw new Error("Trailing escape in flags");
+        current += flags[i];
+      } else {
+        current += char;
+      }
       started = true;
     } else if (quote && char === quote) {
       quote = "";
